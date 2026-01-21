@@ -16,4 +16,6 @@ elif module avail Local-CSC 2>&1 | grep -q Local-CSC; then
     # Load modules for other clusters
 fi
 
+export JULIA_NUM_THREADS="$SLURM_CPUS_PER_TASK"
+
 srun julia --project=. "$@"
