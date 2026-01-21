@@ -90,6 +90,24 @@ function threaded_tls!(array_in, array_out)
     return nothing
 end
 
+
+function threaded_wrong!(array_in, array_out)
+    I = CartesianIndices((axes(array_in,1),axes(array_in,2)))
+
+    temp_all = zeros(size(array_in,3),nthreads())
+    @threads for ij in I
+        # wrong!
+        temp = @view temp_all[:,threadid()]
+
+        input = @view array_in[ij,:]
+        output = @view array_out[ij,:]
+        sophisticated_computation!(temp,input,output)
+    end
+    return nothing
+end
+
+
+
 array_in = ones(100,100,1000)
 array_out = zeros(100,100,1000)
 array_out_ref = zeros(100,100,1000)
