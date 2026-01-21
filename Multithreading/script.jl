@@ -101,6 +101,7 @@ temp = zeros(size(array_in,3))
 # make sure the code is compiled
 serial!(temp,array_in, array_out_ref)
 # no allocations anymore
+@info "Serial"
 @time serial!(temp,array_in, array_out)
 @test array_out == array_out_ref
 
