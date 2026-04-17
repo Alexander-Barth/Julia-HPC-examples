@@ -3,7 +3,7 @@
 #SBATCH --time=00:15:00
 #SBATCH --ntasks=1
 #SBATCH --cpus-per-task=12
-#SBATCH --mem-per-cpu=700M
+#SBATCH --mem=1G
 #SBATCH --output=slurm-%x-%j.out
 
 if module avail EasyBuild/2024a 2>&1 | grep -q EasyBuild/2024a; then
