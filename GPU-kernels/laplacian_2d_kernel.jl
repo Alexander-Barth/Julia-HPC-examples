@@ -1,7 +1,7 @@
 # # Write code for the GPU (GPU kernels)
 #
-# To explore the GPU computation with KernelAbstractions and CUDA we implement the
-# 2D laplacian.
+# To explore GPU computing with KernelAbstractions and CUDA while implementing
+# the 2D Laplacian operator.
 
 using Test
 using CUDA
@@ -54,7 +54,6 @@ end
 # This "safe" version is actually as fast as the original.
 
 @btime laplacian_2d_loops_safe!(Df,f)
-# 13.146 ms (0 allocations: 0 bytes)
 
 # But for the sake of simplicity we assume that indices start at 1 in
 # most examples.
@@ -77,12 +76,14 @@ end
 
 @btime laplacian_2d_vec!(Df,f)
 
+# Now on the GPU
+
 f_d = cu(f);
 Df_d = similar(f_d);
 @btime CUDA.@sync laplacian_2d_vec!(Df_d,f_d)
 
 # While the code is correct, we are creating unnecessary copies of the arrays
-# which can be avoided using @view:
+# which can be avoided using `@view`:
 
 function laplacian_2d_vec_view!(Df,f)
     Df .= 0
@@ -98,9 +99,11 @@ end
 
 @btime laplacian_2d_vec_view!(Df,f)
 
+# Now on the GPU
+
 @btime CUDA.@sync laplacian_2d_vec_view!(Df_d,f_d)
 
-# Note that, e.g. `@view f[2:end-1,2:end-1]` does not create a temporary copy of the array, but adding two arrays `A` and `B` does create a temporary array with their sum (which is not good for performance).
+# Note that, e.g. `@view f[2:end-1,2:end-1]` does not create a temporary copy of the array, but adding two arrays `A` and `B` does still create a temporary array with their sum (which is not good for performance).
 
 # Broadcasting is another way to make code run on the GPU and CPU:
 
@@ -156,6 +159,8 @@ using Base.Threads
 
 Df = @btime KA_laplacian_2d(f);
 
+# Test the results
+
 @test all(Df == Df_ref)
 
 # on GPU
@@ -165,46 +170,42 @@ Df_d = @btime KA_laplacian_2d(f_d);
 @test all(Array(Df_d) == Df_ref)
 
 # If you want to target only CUDA hardware, we can use [CUDA.jl](https://cuda.juliagpu.org/stable/tutorials/introduction/#Writing-your-first-GPU-kernel)
-# directly.
+# directly. This is the kernel:
 
 function cuda_laplacian_2d!(Df, f)
-    index_i = (blockIdx().x - 1) * blockDim().x + threadIdx().x
-    stride_i = gridDim().x * blockDim().x
-    index_j = (blockIdx().y - 1) * blockDim().y + threadIdx().y
-    stride_j = gridDim().y * blockDim().y
+    ## Note that i and j can be larger than size(f)
+    i = (blockIdx().x - 1) * blockDim().x + threadIdx().x
+    j = (blockIdx().y - 1) * blockDim().y + threadIdx().y
 
-    for j = index_j:stride_j:size(f,2)
-        for i = index_i:stride_i:size(f,1)
-            if (1 < i < size(f,1)) && (1 < j < size(f,2))
-                @inbounds Df[i,j] = -4*f[i,j] + (f[i+1,j] + f[i-1,j] + f[i,j+1] + f[i,j-1])
-            else
-                @inbounds Df[i,j] = 0
-            end
-        end
+    if (1 < i < size(f,1)) && (1 < j < size(f,2))
+        @inbounds Df[i,j] = -4*f[i,j] + (f[i+1,j] + f[i-1,j] + f[i,j+1] + f[i,j-1])
+    elseif i <= size(f,1) && j <= size(f,2)
+        @inbounds Df[i,j] = 0
     end
     return
 end
 
+# This function launches the kernel:
+
 function cuda_launch_laplacian_2d!(Df_d, f_d)
-    kernel = @cuda launch=false cuda_laplacian_2d!(Df_d, f_d)
-    config = launch_configuration(kernel.fun)
-    tx = min(size(f_d, 1), 32)
-    ty = min(size(f_d, 2), config.threads ÷ tx)
-    threads = (tx, ty)
-    blocks = cld.(size(f_d), threads)
-    CUDA.@sync begin
-         kernel(Df_d, f_d; threads, blocks)
-    end
+    threads = (32, 8)
+    blocks = cld.(size(f_d), threads);
+
+    kernel = @cuda threads=threads blocks=blocks cuda_laplacian_2d!(Df_d, f_d)
     return Df_d
 end
 
 Df_d = similar(f_d);
+@btime CUDA.@sync cuda_launch_laplacian_2d!(Df_d, f_d);
 
-@btime cuda_launch_laplacian_2d!(Df_d, f_d);
+# Check the results
 
 @test all(Array(Df_d) == Df_ref)
+
+# GPU device
+
+@show CUDA.device()
 
 # Overall Kernel Abstractions and CUDA.jl provide the best performance on GPUs.
 # Kernel Abstractions has the additional benefit of being vendor neural and
 # works also on mutiple threads on the CPU.
-
