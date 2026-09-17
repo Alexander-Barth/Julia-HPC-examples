@@ -20,7 +20,6 @@ result = MPI.Reduce(sendbuf, +, comm; root)
 
 if rank == root
     println("On CPU got: ",result)
-    @show (nworkers * (nworkers-1)) ÷ 2
 end
 
 # using array on GPU
