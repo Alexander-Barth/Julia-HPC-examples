@@ -9,13 +9,16 @@ module load EasyBuild/2024a
 module load OpenMPI/5.0.3-NVHPC-25.1-CUDA-12.6.0
 prefix=$HOME/openmpi-5.0.3-mpi-abi-cuda
 
-
+SRC="$PWD"
 mkdir -p $HOME/src && cd $HOME/src
+
 git clone https://github.com/eschnett/mpi_abi_wrapper
 (cd mpi_abi_wrapper
-cmake -Bbuild -DCMAKE_INSTALL_PREFIX=$prefix -DCMAKE_BUILD_TYPE=Release
-cmake --build build
-cmake --install build)
+ git checkout v1.2.1
+ cmake -Bbuild -DCMAKE_INSTALL_PREFIX=$prefix -DCMAKE_BUILD_TYPE=Release
+ patch -p0  < "$SRC/mpiwrapper_impl_config.patch"
+ cmake --build build
+ cmake --install build)
 
 
 julia --project=. <<EOF
