@@ -59,3 +59,29 @@ export SLURM_MPI_TYPE=pmi2
 ```
 
 see `srun --mpi=list` for supported plugin types.
+
+
+```
+/gpfs/home/acad/ulg-gher/abarth/src/mpi_abi_wrapper/gen/mpiwrapper/constants.c: In function ‘mpiwrapper_datatype_fromabi’:
+/gpfs/home/acad/ulg-gher/abarth/src/mpi_abi_wrapper/gen/mpiwrapper/constants.c:280:27: error: ‘MPI_REAL16’ undeclared (first use in this function); did you mean ‘MPI_REAL8’?
+  280 |   case 0x000002e2: return MPI_REAL16; /* MPIABI_REAL16 */
+      |                           ^~~~~~~~~~
+      |                           MPI_REAL8
+/gpfs/home/acad/ulg-gher/abarth/src/mpi_abi_wrapper/gen/mpiwrapper/constants.c:280:27: note: each undeclared identifier is reported only once for each function it appears in
+/gpfs/home/acad/ulg-gher/abarth/src/mpi_abi_wrapper/gen/mpiwrapper/constants.c:286:27: error: ‘MPI_COMPLEX32’ undeclared (first use in this function); did you mean ‘MPI_COMPLEX16’?
+  286 |   case 0x000002eb: return MPI_COMPLEX32; /* MPIABI_COMPLEX32 */
+      |                           ^~~~~~~~~~~~~
+      |                           MPI_COMPLEX16
+```
+
+```
+$ diff /gpfs/home/acad/ulg-gher/abarth/src/mpi_abi_wrapper/build/wrapper-include/mpiwrapper_impl_config.h.orig /gpfs/home/acad/ulg-gher/abarth/src/mpi_abi_wrapper/build/wrapper-include/mpiwrapper_impl_config.h
+62c62
+< #define MPIWRAPPER_HAVE_MPI_COMPLEX32 1
+---
+> //#define MPIWRAPPER_HAVE_MPI_COMPLEX32 1
+309c309
+< #define MPIWRAPPER_HAVE_MPI_REAL16 1
+---
+> //#define MPIWRAPPER_HAVE_MPI_REAL16 1
+```
