@@ -60,6 +60,9 @@ export SLURM_MPI_TYPE=pmi2
 
 see `srun --mpi=list` for supported plugin types.
 
+## `MPI_REAL16` or `MPI_COMPLEX32` undeclared
+
+Compilation of `mpi_abi_wrapper` fails with:
 
 ```
 /gpfs/home/acad/ulg-gher/abarth/src/mpi_abi_wrapper/gen/mpiwrapper/constants.c: In function ‘mpiwrapper_datatype_fromabi’:
@@ -74,34 +77,13 @@ see `srun --mpi=list` for supported plugin types.
       |                           MPI_COMPLEX16
 ```
 
-```
-$ diff -u build/wrapper-include/mpiwrapper_impl_config.h.orig build/wrapper-include/mpiwrapper_impl_config.h
---- build/wrapper-include/mpiwrapper_impl_config.h.orig	2026-12-01 17:00:50.739382000 +0100
-+++ build/wrapper-include/mpiwrapper_impl_config.h	2026-12-01 17:03:29.499312290 +0100
-@@ -59,7 +59,7 @@
- #define MPIWRAPPER_HAVE_MPI_COMM_TYPE_HW_GUIDED 1
- #define MPIWRAPPER_HAVE_MPI_COMM_TYPE_HW_UNGUIDED 1
- #define MPIWRAPPER_HAVE_MPI_COMPLEX16 1
--#define MPIWRAPPER_HAVE_MPI_COMPLEX32 1
-+//#define MPIWRAPPER_HAVE_MPI_COMPLEX32 1
- #define MPIWRAPPER_HAVE_MPI_COMPLEX8 1
- #define MPIWRAPPER_HAVE_MPI_Cancel 1
- #define MPIWRAPPER_HAVE_MPI_Cart_coords 1
-@@ -306,7 +306,7 @@
- #define MPIWRAPPER_HAVE_MPI_Publish_name 1
- #define MPIWRAPPER_HAVE_MPI_Put 1
- #define MPIWRAPPER_HAVE_MPI_Query_thread 1
--#define MPIWRAPPER_HAVE_MPI_REAL16 1
-+//#define MPIWRAPPER_HAVE_MPI_REAL16 1 
- #define MPIWRAPPER_HAVE_MPI_REAL4 1
- #define MPIWRAPPER_HAVE_MPI_REAL8 1
- #define MPIWRAPPER_HAVE_MPI_Raccumulate 1
-```
+Comment out the corresponding unsupported number types (here `MPIWRAPPER_HAVE_MPI_REAL16` and  `MPIWRAPPER_HAVE_MPI_COMPLEX32`) in `build/wrapper-include/mpiwrapper_impl_config.h`
+as it is done in this [patch](mpiwrapper_impl_config.patch).
 
 
 ## Unknown binary: MPIABI_jll
 
-Precompilation fails with
+Precompilation in julia fails with:
 
 ```
 ERROR: LoadError: Unknown binary: MPIABI_jll
