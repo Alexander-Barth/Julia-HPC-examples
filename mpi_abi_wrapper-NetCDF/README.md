@@ -90,3 +90,9 @@ ERROR: LoadError: Unknown binary: MPIABI_jll
 ```
 
 You need `NetCDF_jll` version 401.1000.101+0 or later.
+
+
+
+## Version of NetCDF without MPI dependency
+
+NetCDF-v400.902.210
