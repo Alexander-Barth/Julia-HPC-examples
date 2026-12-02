@@ -97,3 +97,14 @@ $ diff -u build/wrapper-include/mpiwrapper_impl_config.h.orig build/wrapper-incl
  #define MPIWRAPPER_HAVE_MPI_REAL8 1
  #define MPIWRAPPER_HAVE_MPI_Raccumulate 1
 ```
+
+
+## Unknown binary: MPIABI_jll
+
+Precompilation fails with
+
+```
+ERROR: LoadError: Unknown binary: MPIABI_jll
+```
+
+You need `NetCDF_jll` version 401.1000.101+0 or later.
